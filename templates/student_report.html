@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Отчёт: {{ student.last_name }} {{ student.first_name }}{% endblock %}
+{% block content %}
+<h2>Ученик: {{ student.last_name }} {{ student.first_name }} {{ student.middle_name or '' }}</h2>
+<p class="text-muted">
+  Email: {{ student.email }} |
+  Роль: {{ student.role }} |
+  Телефон: {{ student.phone_number or '—' }} |
+  Хобби: {{ student.hobbies or '—' }}
+</p>
+
+<h3>Сводка</h3>
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+  <div class="col"><div class="card p-2"><small>Выдано тестов</small><div class="fs-4">{{ data.summary.total_assignments }}</div></div></div>
+  <div class="col"><div class="card p-2"><small>Попыток</small><div class="fs-4">{{ data.summary.total_attempts }}</div></div></div>
+  <div class="col"><div class="card p-2"><small>Завершено попыток</small><div class="fs-4">{{ data.summary.finished_attempts }}</div></div></div>
+  <div class="col"><div class="card p-2"><small>Общее время, сек</small><div class="fs-4">{{ data.summary.total_time_spent }}</div></div></div>
+  <div class="col"><div class="card p-2"><small>Средний % выполнения</small><div class="fs-4">{{ data.summary.avg_progress_percent }}%</div></div></div>
+  <div class="col"><div class="card p-2"><small>Средний % правильных</small><div class="fs-4">{{ data.summary.avg_correct_percent }}%</div></div></div>
+  <div class="col"><div class="card p-2"><small>Ответов / верных / ошибок</small><div class="fs-5">{{ data.summary.total_answered }} / {{ data.summary.total_correct }} / {{ data.summary.total_wrong }}</div></div></div>
+</div>
+
+<h3>Классы и преподаватели</h3>
+{% if data.classes %}
+<table class="table table-sm">
+  <thead><tr><th>Класс</th><th>Параллель</th><th>Преподаватель</th><th>Email преподавателя</th></tr></thead>
+  <tbody>
+  {% for c in data.classes %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td>{{ c.grade }}</td>
+      <td>{{ c.teacher_last }} {{ c.teacher_first }} {{ c.teacher_middle or '' }}</td>
+      <td>{{ c.teacher_email }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="text-muted">Не состоит в классах.</p>{% endif %}
+
+<h3>Тесты и попытки</h3>
+{% if data.assignments %}
+  {% for a in data.assignments %}
+    <div class="card mb-3">
+      <div class="card-header">
+        <strong>{{ a.test_title }}</strong> — класс {{ a.class_name }} ({{ a.grade }})
+        <span class="text-muted">| выдано: {{ a.assigned_started|dt }} — {{ a.assigned_ended|dt }}</span>
+      </div>
+      <div class="card-body">
+        {% if a.attempts %}
+          <table class="table table-sm table-bordered mb-2">
+            <thead>
+              <tr>
+                <th>Попытка</th><th>Статус</th><th>Начало</th><th>Конец</th>
+                <th>Выполнено</th><th>% вып.</th><th>Верно</th><th>% верных</th>
+                <th>Ошибок</th><th>Время, сек</th><th>Ср. время</th>
+              </tr>
+            </thead>
+            <tbody>
+            {% for att in a.attempts %}
+              <tr>
+                <td>{{ att.id }}</td>
+                <td>{% if att.flag_is_finished %}завершена{% else %}не завершена{% endif %}</td>
+                <td>{{ att.datetime_started|dt }}</td>
+                <td>{{ att.datetime_ended|dt }}</td>
+                <td>{{ att.answered_count }} / {{ att.total_tasks_in_test }}</td>
+                <td>{{ att.progress_percent }}%</td>
+                <td>{{ att.correct_count }}</td>
+                <td>{{ att.correct_percent_of_answered }}%</td>
+                <td>{{ att.wrong_count }}</td>
+                <td>{{ att.total_time_spent }}</td>
+                <td>{{ att.avg_time_per_answered }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+
+          {% for att in a.attempts %}
+            <details class="mb-2">
+              <summary>Задачи попытки #{{ att.id }}</summary>
+              {% if att.task_attempts %}
+              <table class="table table-sm table-striped mt-2">
+                <thead><tr><th>№</th><th>Задача</th><th>Ответ ученика</th><th>Правильный</th><th>Результат</th><th>Время, сек</th><th>Начало</th></tr></thead>
+                <tbody>
+                {% for ta in att.task_attempts %}
+                  <tr>
+                    <td>{{ ta.order_number or '' }}</td>
+                    <td>{{ ta.task_text }}</td>
+                    <td>{{ ta.answer or '—' }}</td>
+                    <td>{{ ta.correct_answer }}</td>
+                    <td>
+                      {% if ta.is_correct %}<span class="badge bg-success">верно</span>
+                      {% elif ta.is_wrong %}<span class="badge bg-danger">ошибка</span>
+                      {% else %}<span class="badge bg-secondary">нет ответа</span>{% endif %}
+                    </td>
+                    <td>{{ ta.time_spent or 0 }}</td>
+                    <td>{{ ta.datetime_started|dt }}</td>
+                  </tr>
+                {% endfor %}
+                </tbody>
+              </table>
+              {% else %}<p class="text-muted">Нет ответов по задачам.</p>{% endif %}
+            </details>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted">Попыток по этому тесту нет.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+<p class="text-muted">Ученику ещё не выдавались тесты.</p>
+{% endif %}
+
+<h3>Статистика ошибок по задачам</h3>
+{% if data.error_stats %}
+<table class="table table-sm table-striped">
+  <thead><tr><th>ID задачи</th><th>Текст</th><th>Правильный</th><th>Всего ответов</th><th>Ошибок</th><th>Пустых</th></tr></thead>
+  <tbody>
+  {% for e in data.error_stats %}
+    <tr>
+      <td>{{ e.task_id }}</td>
+      <td>{{ e.task_text }}</td>
+      <td>{{ e.correct_answer }}</td>
+      <td>{{ e.total_answers }}</td>
+      <td>{{ e.wrong_count }}</td>
+      <td>{{ e.empty_count }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="text-muted">Ошибок не найдено.</p>{% endif %}
+
+<h3>Последние попытки</h3>
+{% if data.recent_attempts %}
+<table class="table table-sm">
+  <thead><tr><th>Попытка</th><th>Тест</th><th>Статус</th><th>Начало</th><th>Конец</th></tr></thead>
+  <tbody>
+  {% for r in data.recent_attempts %}
+    <tr>
+      <td>{{ r.attempt_id }}</td>
+      <td>{{ r.test_title }}</td>
+      <td>{% if r.flag_is_finished %}завершена{% else %}не завершена{% endif %}</td>
+      <td>{{ r.datetime_started|dt }}</td>
+      <td>{{ r.datetime_ended|dt }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="text-muted">Нет попыток.</p>{% endif %}
+{% endblock %}
