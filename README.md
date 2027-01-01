@@ -17,7 +17,6 @@
 - [Проверка корректности данных и чистка](#проверка-корректности-данных-и-чистка)
 - [Отчёт по ученику](#отчёт-по-ученику)
 - [Регистрация обращений](#регистрация-обращений)
-- [Лицензия](#лицензия)
 
 ---
 
@@ -280,10 +279,4 @@ VACUUM ANALYZE test_attempt, task_attempt;
 SELECT * FROM report_access_log ORDER BY accessed_at DESC LIMIT 10;
 ```
 
----
 
-## Лицензия
-
-MIT
-
-<img width="2586" height="2205" alt="image" src="https://github.com/user-attachments/assets/66eff792-f83c-4180-b1e4-726743814d74" />
