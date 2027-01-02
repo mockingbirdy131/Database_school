@@ -48,26 +48,20 @@ flowchart LR
     UC3("Сменить пароль")
     UC4("Открыть свой отчёт")
     UC5("Открыть отчёт ученика своего класса")
-    UC6("Посмотреть % выполнения")
-    UC7("Посмотреть статистику ошибок")
-    UC8("Включить / выключить 2FA")
-    UC9("Управлять резервными кодами")
+    UC6("Включить / выключить 2FA")
+    UC7("Управлять резервными кодами")
 
     student --> UC1
     teacher --> UC1
     UC1 -.-> UC2
     student --> UC4
     teacher --> UC5
-    UC4 --> UC6
-    UC4 --> UC7
-    UC5 --> UC6
-    UC5 --> UC7
     student --> UC3
     teacher --> UC3
-    student --> UC8
-    teacher --> UC8
-    student --> UC9
-    teacher --> UC9
+    student --> UC6
+    teacher --> UC6
+    student --> UC7
+    teacher --> UC7
 ```
 
 ---
