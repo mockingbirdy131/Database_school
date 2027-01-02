@@ -109,6 +109,100 @@ Database_school/
   `totp_backup_codes(user_id) WHERE used_at IS NULL` - выборка активных
   резервных кодов.
 
+### ER-диаграмма
+
+```mermaid
+erDiagram
+    USERS {
+        int id PK
+        varchar role
+        varchar first_name
+        varchar middle_name
+        varchar last_name
+        varchar email UK
+        varchar phone_number
+        text hobbies
+        varchar password_hash
+        varchar totp_secret
+        boolean totp_enabled
+    }
+    CLASSES {
+        int id PK
+        varchar name
+        int grade
+        int owner_id FK
+    }
+    CLASS_USER_LINK {
+        int id PK
+        int class_id FK
+        int user_id FK
+    }
+    TESTS {
+        int id PK
+        varchar title
+    }
+    TASKS {
+        int id PK
+        text text
+        varchar correct_answer
+    }
+    TEST_TASK_LINK {
+        int id PK
+        int test_id FK
+        int task_id FK
+        int order_number
+    }
+    TEST_CLASS_USER_LINK {
+        int id PK
+        int test_id FK
+        int class_user_link_id FK
+        timestamp datetime_started
+        timestamp datetime_ended
+    }
+    TEST_ATTEMPT {
+        int id PK
+        int test_class_user_link_id FK
+        boolean flag_is_finished
+        timestamp datetime_started
+        timestamp datetime_ended
+    }
+    TASK_ATTEMPT {
+        int id PK
+        int task_id FK
+        int test_attempt_id FK
+        varchar answer
+        timestamp datetime_started
+        int time_spent
+    }
+    REPORT_ACCESS_LOG {
+        int id PK
+        int user_id FK
+        varchar report_type
+        int student_id FK
+        timestamp accessed_at
+        jsonb parameters
+    }
+    TOTP_BACKUP_CODES {
+        int id PK
+        int user_id FK
+        varchar code_hash
+        timestamp used_at
+    }
+
+    USERS ||--o{ CLASSES : "владеет"
+    USERS ||--o{ CLASS_USER_LINK : "ученик"
+    CLASSES ||--o{ CLASS_USER_LINK : "включает"
+    CLASS_USER_LINK ||--o{ TEST_CLASS_USER_LINK : "выдача"
+    TESTS ||--o{ TEST_CLASS_USER_LINK : "выдаётся"
+    TESTS ||--o{ TEST_TASK_LINK : "содержит"
+    TASKS ||--o{ TEST_TASK_LINK : "входит в"
+    TEST_CLASS_USER_LINK ||--o{ TEST_ATTEMPT : "попытки"
+    TEST_ATTEMPT ||--o{ TASK_ATTEMPT : "ответы"
+    TASKS ||--o{ TASK_ATTEMPT : "решается"
+    USERS ||--o{ REPORT_ACCESS_LOG : "открывает"
+    USERS ||--o{ TOTP_BACKUP_CODES : "резервные коды"
+```
+
 ---
 
 ## Функциональные требования
