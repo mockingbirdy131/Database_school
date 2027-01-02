@@ -9,9 +9,9 @@
 ## Содержание
 
 - [Возможности](#возможности)
-- [Use case](#use-case)
-- [BPMN-схема](#bpmn-схема)
 - [Технологии](#технологии)
+- [Use case](#use-case)
+- [BPMN-схема входа](#bpmn-схема-входа)
 - [Структура проекта](#структура-проекта)
 - [Схема базы данных](#схема-базы-данных)
 - [ER-диаграмма](#er-диаграмма)
@@ -23,6 +23,7 @@
 - [Регистрация обращений](#регистрация-обращений)
 - [Смена пароля](#смена-пароля)
 - [Двухфакторная аутентификация](#двухфакторная-аутентификация)
+- [REST API](#rest-api)
 
 ---
 
@@ -36,6 +37,18 @@
 - Регистрация каждого обращения к отчёту об успеваемости.
 - Подробный отчёт по ученику: профиль, классы и преподаватели, выданные
   тесты, все попытки, задачи, ответы, время, последние действия.
+
+---
+
+## Технологии
+
+- Python 3.10+
+- PostgreSQL 18 (pgAdmin 4)
+- Flask, Flask-SQLAlchemy, Flask-Login
+- SQLAlchemy, psycopg2-binary
+- Werkzeug (хеширование паролей)
+- pyotp (TOTP), qrcode[pil] (генерация QR-кода)
+- Bootstrap 5 (CDN)
 
 ---
 
@@ -68,20 +81,9 @@ flowchart LR
 ```
 ---
 
-### BPMN-схема
-![BPMN: вход и просмотр отчёта](docs/diagrams/bpmn_login_report.svg)
+### BPMN-схема входа
 
----
-
-## Технологии
-
-- Python 3.10+
-- PostgreSQL 18 (pgAdmin 4)
-- Flask, Flask-SQLAlchemy, Flask-Login
-- SQLAlchemy, psycopg2-binary
-- Werkzeug (хеширование паролей)
-- pyotp (TOTP), qrcode[pil] (генерация QR-кода)
-- Bootstrap 5 (CDN)
+![BPMN: вход](Welcome.svg)
 
 ---
 
@@ -504,4 +506,120 @@ CREATE INDEX idx_totp_backup_user   ON totp_backup_codes (user_id);
 CREATE INDEX idx_totp_backup_active ON totp_backup_codes (user_id) WHERE used_at IS NULL;
 ```
 
+---
+
+## REST API
+
+Авторизация: та же сессия Flask-Login, что и для веб-интерфейса (cookie).
+
+### Эндпоинты
+
+| Метод | Путь | Авторизация | Назначение |
+|---|---|---|---|
+| GET | `/api/health` | нет | Health-check |
+| GET | `/api/me` | да | Данные текущего пользователя |
+| GET | `/api/students/<id>/report` | да | Полный отчёт по ученику |
+
+### Коды ответов
+
+| Код | Значение |
+|---|---|
+| 200 | OK |
+| 401 | Не авторизован (JSON `{"error": "unauthorized"}`) |
+| 403 | Нет доступа к ученику (JSON `{"error": "forbidden"}`) |
+| 404 | Ученик не найден |
+
+### Пример ответа `/api/students/1/report`
+
+```json
+{
+  "student": {
+    "id": 1,
+    "role": "student",
+    "first_name": "Иван",
+    "middle_name": "Иванович",
+    "last_name": "Иванов",
+    "email": "ivanov@example.com",
+    "phone_number": "+7...",
+    "hobbies": "..."
+  },
+  "classes": [
+    {
+      "id": 5, "name": "10А", "grade": 10,
+      "teacher_id": 2,
+      "teacher_last": "Петров",
+      "teacher_first": "Пётр",
+      "teacher_middle": "Петрович",
+      "teacher_email": "petrov@example.com"
+    }
+  ],
+  "summary": {
+    "total_assignments": 3,
+    "total_attempts": 4,
+    "finished_attempts": 3,
+    "total_time_spent": 1820,
+    "total_answered": 45,
+    "total_correct": 30,
+    "total_wrong": 15,
+    "avg_progress_percent": 78.5,
+    "avg_correct_percent": 66.7
+  },
+  "assignments": [
+    {
+      "assignment_id": 10,
+      "test_id": 1,
+      "test_title": "Алгебра: квадратные уравнения",
+      "assigned_started": "2024-06-21T10:00:00",
+      "assigned_ended": "2024-06-21T12:00:00",
+      "class_id": 5, "class_name": "10А", "grade": 10,
+      "class_user_link_id": 8,
+      "attempts": [
+        {
+          "id": 42,
+          "flag_is_finished": true,
+          "datetime_started": "2024-06-21T10:05:00",
+          "datetime_ended": "2024-06-21T10:35:00",
+          "total_tasks_in_test": 10,
+          "answered_count": 8,
+          "correct_count": 6,
+          "wrong_count": 2,
+          "progress_percent": 80.0,
+          "correct_percent_of_answered": 75.0,
+          "total_time_spent": 1800,
+          "avg_time_per_answered": 225.0,
+          "task_attempts": [
+            {
+              "id": 501, "task_id": 17,
+              "task_text": "Решите x² − 5x + 6 = 0",
+              "correct_answer": "A", "answer": "A",
+              "datetime_started": "2024-06-21T10:05:30",
+              "time_spent": 45, "order_number": 1,
+              "is_answered": true, "is_correct": true, "is_wrong": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "error_stats": [
+    {
+      "task_id": 19,
+      "task_text": "Найдите дискриминант...",
+      "correct_answer": "B",
+      "total_answers": 2,
+      "wrong_count": 2,
+      "empty_count": 0
+    }
+  ],
+  "recent_attempts": [
+    {
+      "attempt_id": 42,
+      "test_title": "Алгебра: квадратные уравнения",
+      "flag_is_finished": true,
+      "datetime_started": "2024-06-21T10:05:00",
+      "datetime_ended": "2024-06-21T10:35:00"
+    }
+  ]
+}
+```
 ---
