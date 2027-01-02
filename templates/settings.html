@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block content %}
+<h2>Настройки</h2>
+
+<h3 class="mt-4">Смена пароля</h3>
+<form method="post" action="{{ url_for('change_password') }}" autocomplete="off">
+  <div class="row g-2">
+    <div class="col-md-4">
+      <label class="form-label">Текущий пароль</label>
+      <input type="password" name="current_password" class="form-control" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Новый пароль</label>
+      <input type="password" name="new_password" class="form-control" required minlength="8">
+      <div class="form-text">Не менее 8 символов.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Подтверждение нового пароля</label>
+      <input type="password" name="confirm_password" class="form-control" required minlength="8">
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary mt-3">Изменить пароль</button>
+</form>
+
+<hr class="my-4">
+
+<h3>Двухфакторная аутентификация</h3>
+{% if current_user.two_factor_active %}
+  <p><span class="badge bg-success">Включена</span></p>
+  <p class="text-muted">Резервных кодов осталось: <strong>{{ remaining_codes }}</strong></p>
+
+  <form method="post" action="{{ url_for('regenerate_backup_codes') }}" class="mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Пароль для подтверждения</label>
+        <input type="password" name="password" class="form-control" required>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-outline-primary">Перегенерировать резервные коды</button>
+      </div>
+    </div>
+  </form>
+
+  <form method="post" action="{{ url_for('disable_2fa') }}">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Пароль для отключения</label>
+        <input type="password" name="password" class="form-control" required>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-outline-danger">Отключить 2FA</button>
+      </div>
+    </div>
+  </form>
+{% else %}
+  <p><span class="badge bg-secondary">Отключена</span></p>
+  <p class="text-muted">Защитите аккаунт с помощью приложения-аутентификатора.</p>
+  <a href="{{ url_for('setup_2fa') }}" class="btn btn-primary">Включить 2FA</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Включение 2FA{% endblock %}
+{% block content %}
+<h2>Включение двухфакторной аутентификации</h2>
+<div class="row">
+  <div class="col-md-5 text-center">
+    <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR" class="img-fluid border">
+  </div>
+  <div class="col-md-7">
+    <ol>
+      <li>Откройте приложение-аутентификатор (Google Authenticator, Authy, 1Password и др.).</li>
+      <li>Нажмите «+» → «Сканировать QR-код» и наведите на картинку слева.</li>
+      <li>Если сканирование недоступно, введите ключ вручную:
+        <div class="mt-1">
+          <code class="fs-5">{{ secret }}</code>
+        </div>
+      </li>
+      <li>Введите 6-значный код, который покажет приложение:</li>
+    </ol>
+    <form method="post" autocomplete="off">
+      <div class="mb-3">
+        <input type="text" name="code" class="form-control form-control-lg"
+               inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" required autofocus placeholder="123456">
+      </div>
+      <button type="submit" class="btn btn-primary">Включить 2FA</button>
+      <a href="{{ url_for('settings') }}" class="btn btn-link">Отмена</a>
+    </form>
+    <p class="text-muted mt-3">
+      <small>Используйте приложение, которое поддерживает TOTP (RFC 6238).
+      Часы на устройстве должны идти точно.</small>
+    </p>
+  </div>
+</div>
+{% endblock %}
