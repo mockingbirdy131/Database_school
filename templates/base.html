@@ -13,6 +13,7 @@
     <a class="navbar-brand" href="{{ url_for('dashboard') }}">School DB</a>
     {% if current_user.is_authenticated %}
     <div class="d-flex align-items-center text-white">
+      <a class="btn btn-outline-light btn-sm me-2" href="{{ url_for('settings') }}">Настройки</a>
       <span class="me-3">{{ current_user.last_name }} {{ current_user.first_name }} ({{ current_user.role }})</span>
       <a class="btn btn-outline-light btn-sm" href="{{ url_for('logout') }}">Выйти</a>
     </div>
