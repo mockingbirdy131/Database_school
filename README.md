@@ -36,12 +36,12 @@
 
 ---
 
-### Use case (упрощённо)
+### Use case
 
 ```mermaid
 flowchart LR
-    student(["👤 Ученик"])
-    teacher(["👤 Преподаватель"])
+    student(["Ученик"])
+    teacher(["Преподаватель"])
 
     UC1("Войти по email/паролю")
     UC2("Ввести 2FA-код")
