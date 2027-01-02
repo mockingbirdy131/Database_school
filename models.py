@@ -17,6 +17,8 @@ class User(UserMixin, db.Model):
     phone_number = db.Column(db.String(20))
     hobbies = db.Column(db.Text)
     password_hash = db.Column(db.String(255), nullable=True)
+    totp_secret = db.Column(db.String(32))
+    totp_enabled = db.Column(db.Boolean, default=False)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -26,8 +28,9 @@ class User(UserMixin, db.Model):
             return False
         return check_password_hash(self.password_hash, password)
 
-    def __repr__(self):
-        return f"<User {self.id} {self.email} {self.role}>"
+    @property
+    def two_factor_active(self):
+        return bool(self.totp_enabled and self.totp_secret)
 
 
 class Classes(db.Model):
@@ -102,3 +105,17 @@ class ReportAccessLog(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     accessed_at = db.Column(db.DateTime, server_default=db.func.current_timestamp())
     parameters = db.Column(JSONB)
+
+
+class TotpBackupCode(db.Model):
+    __tablename__ = 'totp_backup_codes'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    code_hash = db.Column(db.String(255), nullable=False)
+    used_at = db.Column(db.DateTime)
+
+    def set_code(self, code):
+        self.code_hash = generate_password_hash(code.strip().upper())
+
+    def check_code(self, code):
+        return check_password_hash(self.code_hash, code.strip().upper())
